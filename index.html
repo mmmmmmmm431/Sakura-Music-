@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Sakura Dúo · Para Chochete</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <style>
+    @property --c1 { syntax: '<color>'; inherits: true; initial-value: #3a1d28; }
+    @property --c2 { syntax: '<color>'; inherits: true; initial-value: #170d12; }
+
+    :root {
+      --c1: #3a1d28;
+      --c2: #170d12;
+      --bg: #09090c;
+      --surface: rgba(255, 255, 255, .035);
+      --border: rgba(255, 183, 197, .14);
+      --sakura: #ffb7c5;
+      --sakura-deep: #ff8fa3;
+      --cat-orange: #f28c38;
+      --cat-orange-dark: #c86419;
+      --text: #f7f4f6;
+      --muted: rgba(247, 244, 246, .58);
+      --nav-h: 58px;
+      --mini-h: 60px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+      transition: --c1 .85s ease, --c2 .85s ease;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { background: none; border: 0; padding: 0; cursor: pointer; }
+    h1, h2, p { margin: 0; }
+    .muted { color: var(--muted); font-size: .85rem; }
+    .icon { width: 22px; height: 22px; fill: currentColor; flex: none; }
+
+    /* ===== Splash Screen con gatito de Chochete y cerezo ===== */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 183, 197, .14), transparent 58%),
+        linear-gradient(180deg, #0d090b 0%, #09090c 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      transition: opacity .5s ease, visibility .5s ease;
+    }
+    #splash-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-badge {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 32px;
+      background: rgba(255, 183, 197, .06);
+      border: 1px solid rgba(255, 183, 197, .24);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, .55), 0 0 28px rgba(255, 183, 197, .12);
+      animation: splashFloat 2.4s ease-in-out infinite;
+    }
+    .splash-sakura-corner {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #09090c;
+      border: 1px solid rgba(255, 183, 197, .3);
+      display: grid;
+      place-items: center;
+    }
+    .splash-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .splash-sub {
+      font-size: .82rem;
+      color: var(--sakura);
+      letter-spacing: .04em;
+    }
+    @keyframes splashFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* ===== Fondo dinámico + pétalos sutiles de cerezo ===== */
+    #app-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(180deg, var(--c1) 0%, var(--c2) 42%, var(--bg) 82%);
+      opacity: .42;
+    }
+    #app-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 12, .45);
+    }
+
+    .petals-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .petal {
+      position: absolute;
+      top: -24px;
+      opacity: .22;
+      animation: fallPetal linear infinite;
+    }
+    .petal:nth-child(1) { left: 12%; animation-duration: 14s; animation-delay: 0s; }
+    .petal:nth-child(2) { left: 38%; animation-duration: 18s; animation-delay: -5s; }
+    .petal:nth-child(3) { left: 68%; animation-duration: 16s; animation-delay: -9s; }
+    .petal:nth-child(4) { left: 88%; animation-duration: 20s; animation-delay: -12s; }
+    @keyframes fallPetal {
+      0% { transform: translate3d(0, -20px, 0) rotate(0deg); }
+      50% { transform: translate3d(18px, 50vh, 0) rotate(140deg); }
+      100% { transform: translate3d(-12px, 105vh, 0) rotate(300deg); }
+    }
+
+    #offline-banner {
+      position: fixed;
+      top: var(--safe-t);
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(255, 183, 197, .16);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      color: var(--sakura);
+      text-align: center;
+      font-size: .76rem;
+      padding: 6px 10px;
+    }
+
+    /* ===== Vistas ===== */
+    #views { position: fixed; inset: 0; z-index: 2; }
+    .view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: calc(var(--safe-t) + 18px) 16px calc(var(--nav-h) + var(--mini-h) + var(--safe-b) + 28px);
+    }
+    .view.active { display: block; animation: fade .24s ease; }
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .view-header { margin-bottom: 18px; }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .view-header h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -.4px;
+    }
+    .chochete-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px 5px 6px;
+      border-radius: 999px;
+      background: rgba(255, 183, 197, .08);
+      border: 1px solid rgba(255, 183, 197, .22);
+      font-size: .74rem;
+      font-weight: 600;
+      color: var(--sakura);
+    }
+    .chochete-pill-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(242, 140, 56, .16);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .chochete-pill-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--sakura);
+      margin: 22px 0 10px;
+      letter-spacing: .01em;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 12px;
+      line-height: 1.6;
+      font-size: .9rem;
+    }
+
+    /* ===== Lista de canciones ===== */
+    .song-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .song {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid transparent;
+      transition: border-color .2s, background .2s;
+    }
+    .song:active {
+      background: rgba(255, 183, 197, .08);
+      border-color: var(--border);
+    }
+    .cover {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: rgba(255, 183, 197, .07);
+      border: 1px solid var(--border);
+      flex: none;
+    }
+    .meta { min-width: 0; flex: 1; }
+    .title, .artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title { font-weight: 600; font-size: .95rem; }
+    .artist { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+    .offline-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: .7rem;
+      color: var(--sakura);
+      background: rgba(255, 183, 197, .1);
+      border: 1px solid rgba(255, 183, 197, .2);
+      padding: 3px 7px;
+      border-radius: 999px;
+      flex: none;
+    }
+
+    /* ===== Buscar ===== */
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0 14px;
+      margin-bottom: 14px;
+    }
+    .search-box .icon { color: var(--sakura); width: 19px; height: 19px; }
+    .search-box input {
+      flex: 1;
+      background: none;
+      border: 0;
+      outline: 0;
+      padding: 13px 0;
+      font-size: .95rem;
+    }
+
+    /* ===== Chips / tarjetas / formularios ===== */
+    .chips { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: .84rem;
+      color: var(--muted);
+    }
+    .chip.active {
+      background: var(--sakura);
+      border-color: var(--sakura);
+      color: #14090d;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+    .card > strong {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .92rem;
+      color: var(--sakura);
+      margin-bottom: 8px;
+    }
+    .form { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .form input[type=text] {
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid var(--border);
+      outline: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: .9rem;
+    }
+    .file-btn {
+      display: block;
+      background: rgba(255, 255, 255, .03);
+      border: 1px dashed rgba(255, 183, 197, .26);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+    .file-btn input { display: block; margin-top: 7px; width: 100%; font-size: .8rem; }
+    .btn-primary {
+      background: var(--sakura);
+      color: #14090d;
+      font-weight: 700;
+      font-size: .9rem;
+      padding: 13px;
+      border-radius: 999px;
+    }
+    .btn-secondary {
+      background: rgba(255, 183, 197, .1);
+      border: 1px solid var(--border);
+      color: var(--sakura);
+      font-weight: 600;
+      font-size: .86rem;
+      padding: 11px 16px;
+      border-radius: 999px;
+      margin-top: 10px;
+    }
+    .bar {
+      height: 5px;
+      background: rgba(255, 255, 255, .08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--sakura);
+      transition: width .4s;
+    }
+
+    .cat-custom-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .cat-preview-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(242, 140, 56, .12);
+      border: 1px solid rgba(255, 183, 197, .25);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex: none;
+    }
+    .cat-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: none;
+      color: var(--text);
+    }
+    .icon-btn:active { background: rgba(255, 183, 197, .12); }
+    .icon-btn.lg .icon { width: 28px; height: 28px; }
+    .icon-btn.on { color: var(--sakura); }
+
+    /* ===== Mini reproductor ===== */
+    .mini {
+      position: fixed;
+      z-index: 30;
+      left: 10px;
+      right: 10px;
+      bottom: calc(var(--nav-h) + var(--safe-b) + 8px);
+      height: var(--mini-h);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px 0 8px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(16, 13, 16, .92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .55);
+      transition: border-color .4s;
+    }
+    .mini-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .mini .cover { width: 42px; height: 42px; border-radius: 10px; }
+    .mini-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, .08);
+    }
+    .mini-progress span { display: block; height: 100%; width: 0%; background: var(--sakura); }
+
+    /* ===== Reproductor expandido ===== */
+    .full {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(180deg, var(--c1) 0%, var(--c2) 55%, var(--bg) 100%);
+      transform: translateY(100%);
+      visibility: hidden;
+      transition: transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s .4s;
+      overflow: hidden;
+    }
+    .full.open {
+      transform: translateY(0);
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    .full-dim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(9, 9, 12, .25), rgba(9, 9, 12, .68));
+    }
+    .full-content {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: calc(var(--safe-t) + 12px) 22px calc(var(--safe-b) + 22px);
+    }
+    .full-top { display: flex; align-items: center; justify-content: space-between; }
+    .full-top-title {
+      font-size: .74rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--sakura);
+      font-weight: 600;
+    }
+
+    .cover-wrap {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      position: relative;
+      padding: 14px 0;
+    }
+    .full-cover {
+      width: min(100%, 48vh);
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 20px;
+      background: rgba(255, 183, 197, .06);
+      border: 1px solid rgba(255, 183, 197, .22);
+      box-shadow: 0 24px 54px -10px var(--c1), 0 12px 28px rgba(0, 0, 0, .6);
+      transition: box-shadow .85s ease, transform .25s ease;
+    }
+    .full-cover:active { transform: scale(.98); }
+
+    .lyrics {
+      position: absolute;
+      inset: 14px 0;
+      overflow-y: auto;
+      background: rgba(9, 9, 12, .72);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.7;
+    }
+    .lyrics p.active-line { color: var(--sakura); }
+    .lyrics p { color: rgba(255, 255, 255, .48); margin: 6px 0; }
+
+    .full-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .full-meta .texts { min-width: 0; }
+    .full-meta h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .full-meta p { color: var(--muted); font-size: .88rem; margin-top: 3px; }
+
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      margin-top: 8px;
+      font-size: .76rem;
+      color: var(--sakura);
+      background: rgba(255, 183, 197, .1);
+      border: 1px solid rgba(255, 183, 197, .24);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .seek { margin-top: 14px; }
+    .times {
+      display: flex;
+      justify-content: space-between;
+      font-size: .74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      background: transparent;
+      outline: 0;
+      margin: 0;
+      --p: 0%;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 3px;
+      border-radius: 99px;
+      background: linear-gradient(to right, var(--sakura) var(--p), rgba(255, 255, 255, .2) var(--p));
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--sakura);
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(255, 183, 197, .6);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .play-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--sakura);
+      color: #14090d;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 24px rgba(255, 143, 163, .28);
+    }
+    .play-btn .icon { width: 30px; height: 30px; }
+    .play-btn:active { transform: scale(.95); }
+
+    /* ===== Barra inferior ===== */
+    #bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      height: calc(var(--nav-h) + var(--safe-b));
+      padding-bottom: var(--safe-b);
+      display: flex;
+      background: rgba(9, 9, 12, .94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: .66rem;
+    }
+    .nav-btn.active { color: var(--sakura); font-weight: 600; }
+
+    /* ===== Toast ===== */
+    #toast {
+      position: fixed;
+      left: 50%;
+      z-index: 90;
+      bottom: calc(var(--nav-h) + var(--mini-h) + var(--safe-b) + 22px);
+      transform: translate(-50%, 18px);
+      opacity: 0;
+      pointer-events: none;
+      background: var(--sakura);
+      color: #14090d;
+      font-weight: 700;
+      font-size: .82rem;
+      padding: 9px 16px;
+      border-radius: 999px;
+      max-width: 90vw;
+      text-align: center;
+      transition: opacity .22s, transform .22s;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+
+  <!-- ===== SVG Sprites (Cerezo tipo emoji 🌸 y Gatito bicolor de Chochete) ===== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <!-- Flor de cerezo 5 pétalos minimalista -->
+    <symbol id="i-sakura" viewBox="0 0 24 24">
+      <path d="M12 2.5c1.8 0 3.1 1.6 2.8 3.6-.2 1.1-.8 2-1.4 2.7 1-.4 2.1-.6 3.2-.3 2 .5 3.1 2.4 2.3 4.2-.5 1.1-1.5 1.8-2.6 2.1 1.1.5 2 1.4 2.3 2.5.5 1.9-.9 3.8-2.9 3.8-1.2 0-2.3-.6-3-1.5-.2 1.1-.8 2.1-1.8 2.6-1.8.9-3.9-.1-4.3-2-.3-1.1 0-2.2.5-3.1-1 .5-2.2.6-3.3.1-1.8-.8-2.4-2.9-1.3-4.5.7-1 1.8-1.6 2.9-1.8-.9-.8-1.5-1.9-1.5-3.1 0-2 1.8-3.5 3.8-3 1.1.3 2 1 2.6 1.9-.2-1.2.1-2.4.9-3.2.7-.7 1.7-1.1 2.7-1.1z"/>
+      <circle cx="12" cy="12" r="1.9" fill="#09090c"/>
+    </symbol>
+
+    <!-- Gatito naranja bicolor de Chochete -->
+    <symbol id="i-chochete-cat" viewBox="0 0 64 64">
+      <path d="M46 47c7-1 11-7 10-14-.6-4-3.6-6.5-6.6-6-2.2.4-3.2 2.4-2.5 4.2.5 1.2 1.8 1.5 2.7.9-.3 2.7-2.2 4.8-5 5.2" fill="none" stroke="#f28c38" stroke-width="3.2" stroke-linecap="round"/>
+      <ellipse cx="32" cy="43" rx="14" ry="13" fill="#f28c38"/>
+      <path d="M23 36c2 5 5 8 9 8s7-3 9-8c1.5 3.5 1.5 10 0 14-3 3-11 3-14 0-1.5-4-1.5-10.5 0-14z" fill="#fff8f5"/>
+      <ellipse cx="22" cy="54" rx="4.5" ry="3" fill="#fff8f5"/>
+      <ellipse cx="42" cy="54" rx="4.5" ry="3" fill="#fff8f5"/>
+      <circle cx="42.5" cy="53.5" r="1.7" fill="#c86419"/>
+      <path d="M18 24 L15 11 L27 17 Z" fill="#f28c38"/>
+      <path d="M19.5 22 L17.5 14 L25 18 Z" fill="#ffb7c5"/>
+      <path d="M46 24 L49 11 L37 17 Z" fill="#f28c38"/>
+      <path d="M44.5 22 L46.5 14 L39 18 Z" fill="#ffb7c5"/>
+      <ellipse cx="32" cy="25" rx="15.5" ry="13" fill="#f28c38"/>
+      <path d="M27 12.5 L32 23 L37 12.5 Z" fill="#fff8f5"/>
+      <path d="M17.5 27c2 6.5 7.5 10.5 14.5 10.5s12.5-4 14.5-10.5c-2.5 1.5-5.5 1.5-8 .5-2 2-4.2 3-6.5 3s-4.5-1-6.5-3c-2.5 1-5.5 1-8-.5z" fill="#fff8f5"/>
+      <circle cx="25.5" cy="24.5" r="2.3" fill="#181316"/>
+      <circle cx="24.8" cy="23.8" r=".8" fill="#ffffff"/>
+      <circle cx="38.5" cy="24.5" r="2.3" fill="#181316"/>
+      <circle cx="37.8" cy="23.8" r=".8" fill="#ffffff"/>
+      <path d="M30.5 28.5 h3 l-1.5 1.8 z" fill="#ffb7c5"/>
+      <path d="M29.5 31.2 c1.2 1.2 2.2 1.2 2.5 0 .3 1.2 1.3 1.2 2.5 0" fill="none" stroke="#181316" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
+
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4h2v16H4zm4 0h2v16H8zm4.6.5l1.9-.5 4 15.2-1.9.5z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6zM16 6v12h2V6z"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04z"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z"/></symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></symbol>
+  </svg>
+
+  <!-- ===== Splash Screen inicial ===== -->
+  <div id="splash-screen" aria-hidden="true">
+    <div class="splash-badge">
+      <svg id="splash-cat-svg" width="76" height="76"><use href="#i-chochete-cat"/></svg>
+      <img id="splash-cat-img" alt="" hidden style="width:100%;height:100%;object-fit:cover;border-radius:30px;">
+      <div class="splash-sakura-corner">
+        <svg width="18" height="18" style="color:#ffb7c5"><use href="#i-sakura"/></svg>
+      </div>
+    </div>
+    <div class="splash-title">
+      <span>Sakura Dúo</span>
+      <svg width="18" height="18" style="color:#ffb7c5"><use href="#i-sakura"/></svg>
+    </div>
+    <div class="splash-sub">Para Chochete · Modo offline</div>
+  </div>
+
+  <!-- Fondo dinámico + pétalos -->
+  <div id="app-bg"></div>
+  <div class="petals-layer" aria-hidden="true">
+    <svg class="petal" width="14" height="14" style="color:#ffb7c5"><use href="#i-sakura"/></svg>
+    <svg class="petal" width="11" height="11" style="color:#ff8fa3"><use href="#i-sakura"/></svg>
+    <svg class="petal" width="15" height="15" style="color:#ffb7c5"><use href="#i-sakura"/></svg>
+    <svg class="petal" width="12" height="12" style="color:#ffd6df"><use href="#i-sakura"/></svg>
+  </div>
+
+  <div id="offline-banner" hidden>Sin conexión · solo canciones guardadas</div>
+
+  <!-- ===== VISTAS ===== -->
+  <main id="views">
+
+    <!-- INICIO -->
+    <section id="view-home" class="view active">
+      <header class="view-header">
+        <div class="brand-row">
+          <div class="brand-title">
+            <h1>Sakura Dúo</h1>
+            <svg width="20" height="20" style="color:var(--sakura)"><use href="#i-sakura"/></svg>
+          </div>
+          <button id="btn-replay-splash" class="chochete-pill" type="button" title="Ver bienvenida">
+            <span class="chochete-pill-avatar">
+              <svg id="pill-cat-svg" width="18" height="18"><use href="#i-chochete-cat"/></svg>
+              <img id="pill-cat-img" alt="" hidden>
+            </span>
+            <span>Chochete</span>
+          </button>
+        </div>
+        <p class="muted" style="margin-top:4px;">Nuestra biblioteca privada · sin conexión</p>
+      </header>
+
+      <h2 class="section-title">
+        <svg width="15" height="15"><use href="#i-sakura"/></svg>
+        <span>Recientes</span>
+      </h2>
+      <ul id="list-recent" class="song-list"></ul>
+
+      <h2 class="section-title">
+        <svg width="15" height="15"><use href="#i-sakura"/></svg>
+        <span>Disponibles sin conexión</span>
+      </h2>
+      <ul id="list-offline-home" class="song-list"></ul>
+
+      <p id="empty-home" class="empty" hidden>Aún no hay canciones.<br>Ve a <b>Subir</b> para agregar la primera.</p>
+    </section>
+
+    <!-- BUSCAR -->
+    <section id="view-search" class="view">
+      <header class="view-header">
+        <div class="brand-title">
+          <h1>Buscar</h1>
+          <svg width="18" height="18" style="color:var(--sakura)"><use href="#i-sakura"/></svg>
+        </div>
+      </header>
+      <div class="search-box">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input id="search-input" type="search" placeholder="Canciones, artistas o letras…" autocomplete="off">
+      </div>
+      <ul id="list-search" class="song-list"></ul>
+      <p id="empty-search" class="empty" hidden>Sin resultados.</p>
+    </section>
+
+    <!-- TU BIBLIOTECA -->
+    <section id="view-library" class="view">
+      <header class="view-header">
+        <div class="brand-row">
+          <div class="brand-title">
+            <h1>Biblioteca</h1>
+            <svg width="18" height="18" style="color:var(--sakura)"><use href="#i-sakura"/></svg>
+          </div>
+          <button id="btn-new-playlist" class="icon-btn" aria-label="Nueva playlist">
+            <svg class="icon"><use href="#i-plus"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="chips" id="library-tabs">
+        <button class="chip active" data-tab="songs">Canciones</button>
+        <button class="chip" data-tab="playlists">Playlists</button>
+        <button class="chip" data-tab="downloaded">Sin conexión</button>
+      </div>
+
+      <ul id="list-library" class="song-list"></ul>
+      <p id="empty-library" class="empty" hidden>Nada por aquí todavía.</p>
+    </section>
+
+    <!-- SUBIR / OFFLINE -->
+    <section id="view-upload" class="view">
+      <header class="view-header">
+        <div class="brand-title">
+          <h1>Subir y offline</h1>
+          <svg width="18" height="18" style="color:var(--sakura)"><use href="#i-sakura"/></svg>
+        </div>
+      </header>
+
+      <div class="card">
+        <strong>
+          <svg width="15" height="15"><use href="#i-sakura"/></svg>
+          <span>Gatito de Chochete</span>
+        </strong>
+        <p class="muted">Usa el emblema naranja y blanco o sube su foto real para el Splash y el distintivo.</p>
+        <div class="cat-custom-row">
+          <div class="cat-preview-box">
+            <svg id="preview-cat-svg" width="44" height="44"><use href="#i-chochete-cat"/></svg>
+            <img id="preview-cat-img" alt="" hidden>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+            <label class="file-btn" style="padding:9px 12px;margin:0;">
+              Elegir foto del gatito
+              <input id="in-cat-photo" type="file" accept="image/*">
+            </label>
+            <button id="btn-reset-cat" class="btn-secondary" type="button" style="margin:0;padding:7px 12px;font-size:.78rem;">
+              Restaurar ilustración
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="storage-status" class="card">
+        <strong>
+          <svg width="15" height="15"><use href="#i-sakura"/></svg>
+          <span>Almacenamiento local</span>
+        </strong>
+        <p class="muted" id="storage-text">Listo para guardar canciones sin conexión</p>
+        <div class="bar"><span id="storage-bar" style="width:18%;"></span></div>
+      </div>
+
+      <div class="card">
+        <strong>
+          <svg width="15" height="15"><use href="#i-sakura"/></svg>
+          <span>Agregar canción</span>
+        </strong>
+        <div id="upload-form" class="form">
+          <label class="file-btn">Audio (mp3, m4a, ogg…)
+            <input id="in-audio" type="file" accept="audio/*">
+          </label>
+          <label class="file-btn">Portada (imagen)
+            <input id="in-cover" type="file" accept="image/*">
+          </label>
+          <input id="in-title" type="text" placeholder="Título">
+          <input id="in-artist" type="text" placeholder="Artista">
+          <label class="file-btn">Letra (.lrc o .txt)
+            <input id="in-lyrics" type="file" accept=".lrc,.txt,text/plain">
+          </label>
+          <button id="btn-save-song" class="btn-primary" type="button">Guardar en la biblioteca</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>
+          <svg width="15" height="15"><use href="#i-sakura"/></svg>
+          <span>Compartir con Chochete</span>
+        </strong>
+        <p class="muted">Sincroniza las canciones subidas para descargarlas y escucharlas sin internet.</p>
+        <button id="btn-sync" class="btn-secondary" type="button">Sincronizar biblioteca</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== MINI REPRODUCTOR ===== -->
+  <div id="mini-player" class="mini">
+    <div id="mini-info" class="mini-info">
+      <img id="mini-cover" class="cover" alt="" src="icons/icon.svg">
+      <div class="meta">
+        <div id="mini-title" class="title">Pétalos de medianoche</div>
+        <div id="mini-artist" class="artist">Sakura Dúo</div>
+      </div>
+    </div>
+    <button id="mini-play" class="icon-btn" aria-label="Reproducir/Pausar">
+      <svg class="icon"><use href="#i-play"/></svg>
+    </button>
+    <div class="mini-progress"><span id="mini-progress-bar" style="width:32%;"></span></div>
+  </div>
+
+  <!-- ===== REPRODUCTOR EXPANDIDO ===== -->
+  <section id="full-player" class="full" aria-label="Reproductor">
+    <div class="full-dim"></div>
+    <div class="full-content">
+      <header class="full-top">
+        <button id="btn-close-full" class="icon-btn" aria-label="Cerrar">
+          <svg class="icon"><use href="#i-down"/></svg>
+        </button>
+        <span class="full-top-title">Sakura Dúo · Reproduciendo</span>
+        <button id="btn-lyrics" class="icon-btn" aria-label="Letras">
+          <svg class="icon"><use href="#i-lyrics"/></svg>
+        </button>
+      </header>
+
+      <div class="cover-wrap">
+        <img id="full-cover" class="full-cover" alt="Portada" src="icons/icon.svg">
+        <div id="lyrics-panel" class="lyrics" hidden>
+          <div id="lyrics-lines">
+            <p class="active-line">Entre luces suaves y cerezos</p>
+            <p>guardamos cada canción</p>
+            <p>para escucharla sin prisa</p>
+            <p>incluso sin conexión</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="full-meta">
+        <div class="texts">
+          <h2 id="full-title">Pétalos de medianoche</h2>
+          <p id="full-artist">Sakura Dúo</p>
+        </div>
+        <button id="btn-download" class="icon-btn on" aria-label="Guardar sin conexión">
+          <svg class="icon"><use href="#i-download"/></svg>
+        </button>
+      </div>
+
+      <div id="offline-badge" class="offline-badge">
+        <svg width="13" height="13"><use href="#i-sakura"/></svg>
+        <span>Disponible sin conexión</span>
+      </div>
+
+      <div class="seek">
+        <input id="seek" type="range" min="0" max="100" value="32" step="0.1" aria-label="Progreso" style="--p:32%;">
+        <div class="times"><span id="t-current">1:08</span><span id="t-total">3:32</span></div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-shuffle" class="icon-btn" aria-label="Aleatorio"><svg class="icon"><use href="#i-shuffle"/></svg></button>
+        <button id="btn-prev" class="icon-btn lg" aria-label="Anterior"><svg class="icon"><use href="#i-prev"/></svg></button>
+        <button id="btn-play" class="play-btn" aria-label="Reproducir/Pausar"><svg class="icon"><use href="#i-play"/></svg></button>
+        <button id="btn-next" class="icon-btn lg" aria-label="Siguiente"><svg class="icon"><use href="#i-next"/></svg></button>
+        <button id="btn-repeat" class="icon-btn" aria-label="Repetir"><svg class="icon"><use href="#i-repeat"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BARRA INFERIOR ===== -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-view="home"><svg class="icon"><use href="#i-home"/></svg><span>Inicio</span></button>
+    <button class="nav-btn" data-view="search"><svg class="icon"><use href="#i-search"/></svg><span>Buscar</span></button>
+    <button class="nav-btn" data-view="library"><svg class="icon"><use href="#i-library"/></svg><span>Biblioteca</span></button>
+    <button class="nav-btn" data-view="upload"><svg class="icon"><use href="#i-upload"/></svg><span>Subir</span></button>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const toast = msg => {
+      const t = $('#toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toast._id);
+      toast._id = setTimeout(() => t.classList.remove('show'), 1800);
+    };
+
+    function runSplash() {
+      const splash = $('#splash-screen');
+      splash.classList.remove('hide');
+      clearTimeout(runSplash._t);
+      runSplash._t = setTimeout(() => splash.classList.add('hide'), 1500);
+    }
+    runSplash();
+    $('#btn-replay-splash').onclick = runSplash;
+
+    function applyCatPhoto(dataUrl) {
+      const idsSvg = ['#splash-cat-svg', '#pill-cat-svg', '#preview-cat-svg'];
+      const idsImg = ['#splash-cat-img', '#pill-cat-img', '#preview-cat-img'];
+      if (dataUrl) {
+        idsSvg.forEach(id => { if ($(id)) $(id).hidden = true; });
+        idsImg.forEach(id => { if ($(id)) { $(id).src = dataUrl; $(id).hidden = false; } });
+      } else {
+        idsSvg.forEach(id => { if ($(id)) $(id).hidden = false; });
+        idsImg.forEach(id => { if ($(id)) { $(id).removeAttribute('src'); $(id).hidden = true; } });
+      }
+    }
+
+    $('#in-cat-photo').onchange = e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        applyCatPhoto(reader.result);
+        toast('Foto del gatito de Chochete lista');
+      };
+      reader.readAsDataURL(file);
+    };
+    $('#btn-reset-cat').onclick = () => {
+      $('#in-cat-photo').value = '';
+      applyCatPhoto(null);
+      toast('Ilustración restaurada');
+    };
+
+    const sampleSongs = [
+      { title: 'Pétalos de medianoche', artist: 'Sakura Dúo', c1: '#4d2233', c2: '#1b0d14', offline: true },
+      { title: 'Brisa de primavera', artist: 'Chochete & Yo', c1: '#472538', c2: '#180e16', offline: true },
+      { title: 'Callejón silencioso', artist: 'Lofi Cerezo', c1: '#3d1e2b', c2: '#140b10', offline: false }
+    ];
+
+    function renderSampleList(selector, items) {
+      const ul = $(selector);
+      ul.innerHTML = '';
+      items.forEach(s => {
+        const li = document.createElement('li');
+        li.className = 'song';
+        li.innerHTML = `
+          <img class="cover" alt="" src="icons/icon.svg">
+          <div class="meta">
+            <div class="title">${s.title}</div>
+            <div class="artist">${s.artist}</div>
+          </div>
+          ${s.offline ? `<span class="offline-tag"><svg width="11" height="11"><use href="#i-sakura"/></svg>Offline</span>` : ''}
+        `;
+        li.onclick = () => {
+          document.documentElement.style.setProperty('--c1', s.c1);
+          document.documentElement.style.setProperty('--c2', s.c2);
+          $('#mini-title').textContent = s.title;
+          $('#mini-artist').textContent = s.artist;
+          $('#full-title').textContent = s.title;
+          $('#full-artist').textContent = s.artist;
+          $('#offline-badge').hidden = !s.offline;
+          toast(s.title);
+        };
+        ul.appendChild(li);
+      });
+    }
+    renderSampleList('#list-recent', sampleSongs);
+    renderSampleList('#list-offline-home', sampleSongs.filter(x => x.offline));
+    renderSampleList('#list-search', sampleSongs);
+    renderSampleList('#list-library', sampleSongs);
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.nav-btn, .view').forEach(e => e.classList.remove('active'));
+      b.classList.add('active');
+      $('#view-' + b.dataset.view).classList.add('active');
+    });
+
+    document.querySelectorAll('#library-tabs .chip').forEach(c => c.onclick = () => {
+      document.querySelectorAll('#library-tabs .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      toast('Vista: ' + c.textContent);
+    });
+
+    $('#mini-info').onclick = () => $('#full-player').classList.add('open');
+    $('#btn-close-full').onclick = () => $('#full-player').classList.remove('open');
+    $('#btn-lyrics').onclick = () => { $('#lyrics-panel').hidden = !$('#lyrics-panel').hidden; };
+
+    let playing = false;
+    const togglePlay = () => {
+      playing = !playing;
+      const iconId = playing ? '#i-pause' : '#i-play';
+      $('#mini-play use').setAttribute('href', iconId);
+      $('#play-btn-icon')?.setAttribute('href', iconId);
+      $('#btn-play use').setAttribute('href', iconId);
+      toast(playing ? 'Reproduciendo' : 'Pausado');
+    };
+    $('#mini-play').onclick = e => { e.stopPropagation(); togglePlay(); };
+    $('#btn-play').onclick = togglePlay;
+
+    const pal = [['#4d2233','#1b0d14'],['#52243b','#1c0e18'],['#3d1f2d','#150b11'],['#4a2736','#190e14']];
+    let n = 0;
+    $('#full-cover').onclick = () => {
+      const p = pal[++n % pal.length];
+      document.documentElement.style.setProperty('--c1', p[0]);
+      document.documentElement.style.setProperty('--c2', p[1]);
+      toast('Fondo actualizado');
+    };
+
+    $('#btn-save-song').onclick = () => {
+      const title = $('#in-title').value.trim() || 'Nueva canción';
+      toast('Guardada en biblioteca: ' + title);
+    };
+    $('#btn-sync').onclick = () => toast('Sincronizando con Chochete…');
+    $('#btn-new-playlist').onclick = () => toast('Nueva playlist lista');
+  </script>
+</body>
+</html>
