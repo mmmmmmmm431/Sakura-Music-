@@ -1,0 +1,22 @@
+{
+  "name": "Sakura Dúo · Chochete",
+  "short_name": "Sakura Dúo",
+  "description": "Biblioteca musical privada estilo cerezo para mí y Chochete, también sin conexión.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090c",
+  "theme_color": "#09090c",
+  "lang": "es",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
